@@ -94,36 +94,39 @@ namespace ApGlyphs {
                 MelonLogger.Error($"Failed to connect: {string.Join(", ", failure.Errors)}");
                 isConnecting = false;
                 return;
-            } else {
-                LoginSuccessful loginSuccessful = loginResult as LoginSuccessful;
-                slotData = loginSuccessful.SlotData;
-                try {
-                    if (slotData != null && slotData.ContainsKey("options") && slotData["options"] is JObject jOptions) {
-                        options = new Dictionary<string, object>();
-                        foreach (JProperty prop in jOptions.Properties()) {
-                            JToken val = prop.Value;
-                            switch (val.Type) {
-                                case JTokenType.Integer:
-                                    options[prop.Name] = (int)val;
-                                    break;
-                                case JTokenType.Float:
-                                    options[prop.Name] = (double)val;
-                                    break;
-                                case JTokenType.Boolean:
-                                    options[prop.Name] = (bool)val;
-                                    break;
-                                case JTokenType.String:
-                                    options[prop.Name] = (string)val;
-                                    break;
-                                default:
-                                    options[prop.Name] = val.ToString();
-                                    break;
-                            }
+            }
+
+            OnConnectionSuccess(loginResult as LoginSuccessful);
+        }
+
+        private static async void OnConnectionSuccess(LoginSuccessful loginSuccessful) {
+            slotData = loginSuccessful.SlotData;
+            try {
+                if (slotData != null && slotData.ContainsKey("options") && slotData["options"] is JObject jOptions) {
+                    options = new Dictionary<string, object>();
+                    foreach (JProperty prop in jOptions.Properties()) {
+                        JToken val = prop.Value;
+                        switch (val.Type) {
+                            case JTokenType.Integer:
+                                options[prop.Name] = (int)val;
+                                break;
+                            case JTokenType.Float:
+                                options[prop.Name] = (double)val;
+                                break;
+                            case JTokenType.Boolean:
+                                options[prop.Name] = (bool)val;
+                                break;
+                            case JTokenType.String:
+                                options[prop.Name] = (string)val;
+                                break;
+                            default:
+                                options[prop.Name] = val.ToString();
+                                break;
                         }
                     }
-                } catch (Exception ex) {
-                    MelonLogger.Error($"Failed to parse slot options: {ex.Message}");
                 }
+            } catch (Exception ex) {
+                MelonLogger.Error($"Failed to parse slot options: {ex.Message}");
             }
 
             MelonLogger.Msg("Connected to Multiworld server");
@@ -151,10 +154,8 @@ namespace ApGlyphs {
 
             ButtonManager.PopulateBundleContents();
 
-            await OnConnectionSuccess();
+            await itemCache.FetchItemPool(session, session.Locations.AllLocations);
         }
-
-        private static async Task OnConnectionSuccess() => await itemCache.FetchItemPool(session, session.Locations.AllLocations);
 
         public static void Say(string msg) => session.Say(msg); // Will pipe through a custom message handler later
 
