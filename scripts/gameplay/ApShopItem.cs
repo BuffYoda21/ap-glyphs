@@ -67,7 +67,7 @@ namespace ApGlyphs {
             List<string> possibleReactions = new List<string>();
             if (itemInfo.Player.Slot == NetworkClient.ConnectionInfo.SlotId) {
                 //reactions for vanilla items
-                if (itemInfo.ItemName.StartsWith("Button Shard")) {
+                if (itemInfo.ItemName.StartsWith("Button Shard") || itemInfo.ItemName.StartsWith("Shard Bundle")) {
                     possibleReactions.Add("i love cut content!");
                 } else {
                     switch (itemInfo.ItemName) {
