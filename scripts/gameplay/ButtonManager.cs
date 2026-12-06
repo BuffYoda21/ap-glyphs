@@ -17,8 +17,7 @@ namespace ApGlyphs {
             if (!button) return false;
 
             if (awaitingSlotData) {
-                randomizeColors = (int)NetworkClient.options["random_button_color_percent"] > 0;
-                if (randomizeColors) {
+                if ((int)NetworkClient.options["random_button_color_percent"] > 0) {
                     if (NetworkClient.slotData.TryGetValue("button_colors", out object rawColors)) {
                         Dictionary<int, int> buttonColors = ((JObject)rawColors).ToObject<Dictionary<int, int>>();
                         foreach (var (key, value) in buttonColors) {
@@ -36,8 +35,6 @@ namespace ApGlyphs {
 
                 awaitingSlotData = false;
             }
-
-            // if (!randomizeColors) return false; // Temporary fix. Cleaner fix coming in 2.0.0
 
             if (button.gameObject.GetComponent<ApButton>()) {
                 ApButton apb = button.gameObject.GetComponent<ApButton>();
@@ -396,7 +393,6 @@ namespace ApGlyphs {
         private static readonly Dictionary<int, ButtonColor> colorKey = new Dictionary<int, ButtonColor>();
         private static readonly List<int> brokenButtonIds = new List<int>();
         public static Dictionary<string, List<int>> bundleContents = new Dictionary<string, List<int>>();
-        public static bool randomizeColors = false;
         private static bool awaitingSlotData = true;
         public enum ButtonColor {
             SAVE = -1,

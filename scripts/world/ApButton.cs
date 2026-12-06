@@ -9,7 +9,7 @@ namespace ApGlyphs {
         void Start() {
             isBroken = IsBroken(id);
             SpriteRenderer sr = gameObject.GetComponent<SpriteRenderer>();
-            if (randomizeColors)
+            if ((int)NetworkClient.options["random_button_color_percent"] > 0)
                 sr.color = colorIndex[color];
             if (isBroken) sr.sprite = Resources.Load<Sprite>("sprites/platforming/Button Broken");
             if (!buttonObj) buttonObj = gameObject.GetComponent<ButtonObj>();
