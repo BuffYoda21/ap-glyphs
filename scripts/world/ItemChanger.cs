@@ -485,7 +485,7 @@ namespace ApGlyphs {
                 apItem.SetActive(false);
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 collapseController.AddComponent<BombHatPickupReplacer>().replacement = apItem;
-                PlaceMapPin(locId, name, apItem);
+                PlaceMapPin(locId, name, apItem).transform.SetParent(apItem.transform);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
