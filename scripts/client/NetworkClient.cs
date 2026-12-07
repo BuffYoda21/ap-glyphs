@@ -154,6 +154,8 @@ namespace ApGlyphs {
 
             ButtonManager.PopulateBundleContents();
 
+            UpdateHints();
+
             await itemCache.FetchItemPool(session, session.Locations.AllLocations);
         }
 
@@ -195,7 +197,14 @@ namespace ApGlyphs {
 
         public static Color GetItemColor(ArchipelagoItem apItem) => GetItemColor(apItem.itemInfo);
 
+        public static void UpdateHints() => hints = session.Hints.GetHints(ConnectionInfo.SlotId, session.ConnectionInfo.Team);
+
         public static void ClearGoal() => session.SetGoalAchieved();
+
+        public static void SetIndicatorVisibility(bool value) {
+            Image img = indicator.GetComponent<Image>();
+            img.color = new Color(img.color.r, img.color.g, img.color.b, value ? 1 : 0);
+        }
 
         private static void CreateConnectionIndicator() {
             GameObject indicatorObj = new GameObject("ConnectionIndicator");
@@ -291,6 +300,7 @@ namespace ApGlyphs {
         private static readonly Version AP_PROTOCOL_VERSION = new Version(0, 6, 8);
         public static Dictionary<string, object> slotData;
         public static Dictionary<string, object> options;
+        public static Archipelago.MultiClient.Net.Models.Hint[] hints;
         private static ConnectionIndicator indicator;
         public static ItemCache itemCache = new ItemCache();
         private const float CONNECTION_RETRY_INTERVAL = 15f;

@@ -27,6 +27,10 @@ namespace ApGlyphs {
             image.raycastTarget = false;
 
             overlay.SetActive(false);
+
+            Log(("welcome to the glyphs client!", new Color32(15, 163, 25, 255)));
+            Log(("any standard archipelago commands work here just the same as they do in the generic text client", new Color32(15, 163, 25, 255)));
+            Log(("there are also some additional commands you can check out that can be viewed with !help_client", new Color32(15, 163, 25, 255)));
         }
 
         public static void Update() {
@@ -36,6 +40,7 @@ namespace ApGlyphs {
                 overlay.SetActive(false);
                 closeNextFrame = false;
                 consoleOpen = false;
+                NetworkClient.SetIndicatorVisibility(true);
                 return;
             }
             if (consoleOpen) {
@@ -70,6 +75,7 @@ namespace ApGlyphs {
                 if (Input.GetKeyDown(KeyCode.T)) {
                     consoleOpen = true;
                     overlay.SetActive(true);
+                    NetworkClient.SetIndicatorVisibility(false);
                     return;
                 }
             }
