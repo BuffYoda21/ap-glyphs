@@ -62,14 +62,16 @@ namespace ApGlyphs {
                             GameObject obj;
                             if (!isRect) {
                                 // dummy prefab object base
-                                obj = Instantiate(Resources.Load<GameObject>("text/A"), new Vector3(transform.position.x + x, transform.position.y + y, transform.position.z), transform.rotation);
+                                obj = Instantiate(Resources.Load<GameObject>("text/A"));
                                 GlyphCharacterPlus gc = obj.AddComponent<GlyphCharacterPlus>();
                                 SpriteRenderer sr = obj.GetComponent<SpriteRenderer>();
+                                sr.sprite = spr;
                                 GlyphCharacter oldGc = obj.GetComponent<GlyphCharacter>();
                                 gc.CopyFrom(oldGc);
                                 Destroy(oldGc);
 
                                 obj.transform.SetParent(transform, false);
+                                obj.transform.localPosition = new Vector3(x, y, 0f);
                                 obj.layer = gameObject.layer;
                                 if (hover) obj.AddComponent<Hover>();
                                 if (flicker) gc.flickeringMode = true;
