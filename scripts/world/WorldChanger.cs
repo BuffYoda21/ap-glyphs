@@ -65,6 +65,12 @@ namespace ApGlyphs {
             }
 
             try {
+                UnityEngine.Object.Destroy(SceneSearcher.Find("World/Region2/Sector 1/(SMILE VIII)/Breakable")?.gameObject);
+            } catch (Exception ex) {
+                MelonLogger.Error("Failed to open water droplet puzzle passage: " + ex.Message);
+            }
+
+            try {
                 SceneSearcher.Find("World/Region2/Sector 2/(R11-E)>(R20-E)  (Shadow Rush)/Tiles/Door (6)")?.gameObject.SetActive(false);
             } catch (Exception ex) {
                 MelonLogger.Error("Failed to open post shadow chase door: " + ex.Message);
