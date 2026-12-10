@@ -39,8 +39,14 @@ namespace ApGlyphs {
         }
 
         void Update() {
-            if (!hasUncollectedItem || !buttonObj || !buttonObj.pressed) return;
+            if (!buttonObj) return;
+            if (!buttonObj.pressed) {
+                pressed = false;
+                return;
+            }
+            if (pressed) return;
             OnPress();
+            pressed = true;
         }
 
         void OnEnable() => Register(buttonObj);
@@ -53,7 +59,15 @@ namespace ApGlyphs {
             hasUncollectedItem = false;
             if (idTag) Destroy(idTag.gameObject);
             if (mapPin) Destroy(mapPin);
-            if (buttonObj.save && color == ButtonColor.YELLOW && sm) sm.Save(); // Only an issue with yellow save buttons. Patching all would lead to double saves.
+            // yellow buttons are fincky as hell for some reason
+            if (color == ButtonColor.YELLOW && buttonObj.save) {
+                if (buttonObj.additionalsavecondition != "") {
+                    sm.SaveBool(buttonObj.additionalsavecondition);
+                    buttonObj.UpdateMapPins();
+                    buttonObj.onPressed.Invoke();
+                }
+                sm.Save();
+            }
         }
 
         public void Fix() {
@@ -68,6 +82,7 @@ namespace ApGlyphs {
         public ButtonColor color = ButtonColor.RED;
         private bool isBroken = false;
         private bool hasUncollectedItem = false;
+        private bool pressed = false;
         public ButtonObj buttonObj;
         public string path = "";
         private BuildText idTag;
