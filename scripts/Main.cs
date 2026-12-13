@@ -7,12 +7,15 @@ using UnityEngine.UI;
 
 [assembly: MelonInfo(typeof(ApGlyphs.Main), "ApGlyphs", "2.0.0", "BuffYoda21")]
 [assembly: MelonGame("Vortex Bros.", "GLYPHS")]
+[assembly: MelonOptionalDependencies("Archipelago.MultiClient.Net", "StbImageSharp")]
 
 namespace ApGlyphs {
     [HarmonyPatch]
     public class Main : MelonMod {
         public override void OnInitializeMelon() {
             if (isInitialized) return;
+
+            EmbeddedAssemblyLoader.Initialize();
 
             // class injection here
             ClassInjector.RegisterTypeInIl2Cpp<ApButton>();

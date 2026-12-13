@@ -54,6 +54,14 @@
   </ItemGroup>
 
   <ItemGroup>
+      <EmbeddedResource Include="$(NuGetPackageRoot)archipelago.multiclient.net/6.7.1/lib/net6.0/Archipelago.MultiClient.Net.dll"
+                        LogicalName="APGlyphs.Dependencies.Archipelago.MultiClient.Net.dll" />
+
+      <EmbeddedResource Include="$(NuGetPackageRoot)stbimagesharp/2.30.16/lib/netstandard2.0/StbImageSharp.dll"
+                        LogicalName="APGlyphs.Dependencies.StbImageSharp.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="sprites/archipelago/*.png" />
     <EmbeddedResource Include="sprites/font/*.png" />
     <EmbeddedResource Include="sprites/*.png" />
