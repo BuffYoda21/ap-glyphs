@@ -10,6 +10,7 @@ namespace ApGlyphs {
         }
 
         void Update() {
+            if (!item) Destroy(gameObject);
             if (!cc || !Input.GetKeyDown(pinToggleKey) || !string.Equals(cc.mode, "map", StringComparison.Ordinal)) return; // why the hell does the base game use string comparison instead of enums?
             visible = !visible;
             sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, visible ? 1f : 0f);
@@ -17,6 +18,7 @@ namespace ApGlyphs {
 
         private bool visible = true;
         private SpriteRenderer sr;
+        public ArchipelagoItem item;
         private static CameraController cc;
         public static KeyCode pinToggleKey = KeyCode.Tab;
     }

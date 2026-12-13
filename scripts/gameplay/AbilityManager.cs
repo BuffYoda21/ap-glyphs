@@ -42,6 +42,7 @@ namespace ApGlyphs {
             ClarityAltarManager.CheckAltarActivation();
             GamestateManager.UpdateTokens();
             ShopCounter.UpdateCounters();
+            ItemChanger.UpdatePins();
 
             //PlayerPrefs.SetString("Unlocked-map", "true");    // doesn't work for some reason. ItemChanger.cs moves map to player on load now as a workaround
             player.mapDisabled = true;

@@ -629,10 +629,23 @@ namespace ApGlyphs {
             pinSpriteRenderer.sprite = mapPinSprite;
             pinSpriteRenderer.sortingOrder = 98;
             mapPin.layer = MAP_LAYER;
-            mapPin.AddComponent<ApMapPin>();
-            ArchipelagoItem component = item.GetComponent<ArchipelagoItem>();
-            if (component) component.mapPin = mapPin;
+            ApMapPin pinComp = mapPin.AddComponent<ApMapPin>();
+            ArchipelagoItem itemComp = item.GetComponent<ArchipelagoItem>();
+            if (itemComp) {
+                itemComp.mapPin = mapPin;
+                pinComp.item = itemComp;
+            }
             return mapPin;
+        }
+
+        public static void UpdatePins() {
+            for (int i = mapPinParent.childCount - 1; i >= 0; i--) {
+                Transform child = mapPinParent.GetChild(i);
+                ApMapPin pin = child?.GetComponent<ApMapPin>();
+                if (!pin) continue;
+                if (!pin.item || NetworkClient.session.Locations.AllLocationsChecked.Contains(pin.item.locId))
+                    UnityEngine.Object.Destroy(pin.gameObject);
+            }
         }
 
         private static int lastSceneHandle = -1;
