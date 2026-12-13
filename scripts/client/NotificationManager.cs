@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using HarmonyLib;
-using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -39,11 +38,9 @@ namespace ApGlyphs {
             obj.transform.SetParent(mainCamera.transform, false);
             obj.transform.localPosition = new Vector3(-13.5f, -7.5f, 20f);
             Notification notif = obj.AddComponent<Notification>();
-            notif.msg = obj.AddComponent<BuildText>();
-            BuildText bt = notif.msg;
-            bt.text = msg;
-            bt.normaltext = true;
-            bt.col = color;
+            notif.msg = obj.AddComponent<BuildTextPlus>();
+            BuildTextPlus bt = notif.msg;
+            bt.SetText((msg, color));
             bt.textsize = 0.5f;
             bt.order = 10000;
             bt.width = 26.5f;
@@ -84,9 +81,8 @@ namespace ApGlyphs {
 
         public class Notification : MonoBehaviour {
             public void Start() {
-                if (!msg || msg.text == null || msg.text == "") Destroy(gameObject);
+                if (!msg || string.IsNullOrWhiteSpace(msg.GetFullText())) Destroy(gameObject);
                 timer = Time.time + lifetime;
-                msg.text = NormalizeText(msg.text);
             }
 
             public void Update() {
@@ -95,6 +91,7 @@ namespace ApGlyphs {
                 Destroy(gameObject);
             }
 
+            // No longer needed with BuildTextPlus
             private string NormalizeText(string origText) {
                 if (origText == null) return null;
                 StringBuilder sb = new StringBuilder(origText.Length);
@@ -106,7 +103,7 @@ namespace ApGlyphs {
                 return sb.ToString();
             }
 
-            public BuildText msg;
+            public BuildTextPlus msg;
             private float lifetime = 5f;
             private float timer = -1f;
         }
