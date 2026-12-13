@@ -114,7 +114,8 @@ namespace ApGlyphs {
 
             try {
                 GameObject parryBulletRef = SceneSearcher.Find("World/Region2/Sector 3/(R3F)/ParryablePSpawner")?.GetComponent<ProjectileSpawner>()?.projectile;
-                SceneSearcher.Find("World/Region2/Sector 2/(R8-D)/ProjectileSpawner").GetComponent<ProjectileSpawner>().projectile = parryBulletRef;
+                GameObject fastParryBulletRef = SceneSearcher.Find("World/Region2/Sector 3/(R2G)/ParryablePSpawner")?.GetComponent<ProjectileSpawner>()?.projectile;
+                SceneSearcher.Find("World/Region2/Sector 2/(R8-D)/ProjectileSpawner").GetComponent<ProjectileSpawner>().projectile = fastParryBulletRef;
                 SceneSearcher.Find("World/Region2/(R11E) < (R8E)/ProjectileSpawner").GetComponent<ProjectileSpawner>().projectile = parryBulletRef;
                 SceneSearcher.Find("World/Region3/Black/(R8C)/ProjectileSpawner").GetComponent<ProjectileSpawner>().projectile = parryBulletRef;
                 SceneSearcher.Find("World/Region3/Black/(R8C)/ProjectileSpawner (HDD)").GetComponent<ProjectileSpawner>().projectile = parryBulletRef;
