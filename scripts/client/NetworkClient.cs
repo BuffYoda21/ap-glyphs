@@ -8,15 +8,11 @@ using MelonLoader;
 using UnityEngine;
 using Newtonsoft.Json.Linq;
 using UnityEngine.UI;
+using Archipelago.MultiClient.Net.Helpers;
 
 namespace ApGlyphs {
-    public class ClientWrapper : MonoBehaviour {
-        public void Start() {
-            client = new NetworkClient();
-            client.itemCache = itemCache;
-            client.inventory = SceneSearcher.Find("Manager intro")?.GetComponent<InventoryManager>();
-            ButtonManager.client = client;
-
+    public static class NetworkClient {
+        static NetworkClient() {
             // retreive network info from json
             string userDataDir = Path.Combine(Environment.CurrentDirectory, "UserData");
             string settingsPath = Path.Combine(userDataDir, "ConnectionConfig.json");
@@ -26,10 +22,10 @@ namespace ApGlyphs {
             // create ConnectionConfig.json if it doesn't exist
             if (!File.Exists(settingsPath)) {
                 var defaultObj = new {
-                    WebHostUrl = client.WebHostUrl,
-                    WebHostPort = client.WebHostPort,
-                    SlotName = client.SlotName,
-                    password = client.password
+                    WebHostUrl = ConnectionInfo.WebHostUrl,
+                    WebHostPort = ConnectionInfo.WebHostPort,
+                    SlotName = ConnectionInfo.SlotName,
+                    password = ConnectionInfo.password
                 };
                 string json = Newtonsoft.Json.JsonConvert.SerializeObject(defaultObj, Newtonsoft.Json.Formatting.Indented);
                 File.WriteAllText(settingsPath, json);
@@ -39,66 +35,30 @@ namespace ApGlyphs {
             // read ConnectionConfig.json
             try {
                 string json = File.ReadAllText(settingsPath);
-                var root = Newtonsoft.Json.Linq.JObject.Parse(json);
-                client.WebHostUrl = root["WebHostUrl"] != null ? (string)root["WebHostUrl"] : client.WebHostUrl;
-                client.WebHostPort = root["WebHostPort"] != null ? (int)root["WebHostPort"] : client.WebHostPort;
-                client.SlotName = root["SlotName"] != null ? (string)root["SlotName"] : client.SlotName;
-                client.password = root["password"] != null ? (string)root["password"] : client.password;
+                JObject root = JObject.Parse(json);
+                ConnectionInfo.WebHostUrl = root["WebHostUrl"] != null ? (string)root["WebHostUrl"] : ConnectionInfo.WebHostUrl;
+                ConnectionInfo.WebHostPort = root["WebHostPort"] != null ? (int)root["WebHostPort"] : ConnectionInfo.WebHostPort;
+                ConnectionInfo.SlotName = root["SlotName"] != null ? (string)root["SlotName"] : ConnectionInfo.SlotName;
+                ConnectionInfo.password = root["password"] != null ? (string)root["password"] : ConnectionInfo.password;
                 MelonLogger.Msg($"Loaded ConnectionConfig.json from {settingsPath}");
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to read ConnectionConfig.json: {ex.Message}");
                 return;
             }
-
-            // start connecting to server
-            client.initialized = true;
         }
 
-        public void SetItemCacheRef(ItemCache cache) {
-            itemCache = cache;
-        }
-
-        public void Update() => client.Update();
-
-        public class ConnectionIndicator : MonoBehaviour {
-            public void SetConnectionState(bool connected) {
-                if (connected) {
-                    foreach (Image orb in this.GetComponentsInChildren<Image>()) {
-                        int id = int.Parse(orb.transform.name.Split('_')[1]);
-                        if (id == 0) orb.color = new Color32(117, 194, 117, 255);
-                        if (id == 1) orb.color = new Color32(201, 118, 130, 255);
-                        if (id == 2) orb.color = new Color32(238, 227, 145, 255);
-                        if (id == 3) orb.color = new Color32(118, 126, 189, 255);
-                        if (id == 4) orb.color = new Color32(217, 160, 125, 255);
-                        if (id == 5) orb.color = new Color32(202, 148, 194, 255);
-                    }
-                } else {
-                    foreach (Image orb in this.GetComponentsInChildren<Image>()) {
-                        orb.color = new Color32(49, 107, 132, 255);
-                    }
-                }
-            }
-        }
-
-        public NetworkClient client;
-        private ItemCache itemCache;
-    }
-
-    public class NetworkClient {
-        public void Update() {
-            if (!initialized) return;
-
+        public static void Update() {
             if (!indicator) CreateConnectionIndicator();
             if (indicator) indicator.SetConnectionState(isConnected);
 
-            if (!isConnected && !isConnecting && Time.time - lastConnectAttempt > 15) {
+            if (!isConnected && !isConnecting && Time.time - lastConnectAttempt > CONNECTION_RETRY_INTERVAL) {
                 lastConnectAttempt = Time.time;
                 isConnecting = true;
-                MelonLogger.Msg("Attempting to connect to server at " + WebHostUrl + ":" + WebHostPort);
+                MelonLogger.Msg("Attempting to connect to server at " + ConnectionInfo.WebHostUrl + ":" + ConnectionInfo.WebHostPort);
                 _ = ConnectAsync();
             } else if (isConnected) {
                 isConnected = session.Socket.Connected;
-                if (enablePeriodicSessionUpdates && !sessionUpdateInProgress && Time.time - lastSessionUpdate > SessionUpdateIntervalSeconds) {
+                if (!sessionUpdateInProgress && Time.time - lastSessionUpdate > SessionUpdateIntervalSeconds) {
                     lastSessionUpdate = Time.time;
                     sessionUpdateInProgress = true;
                     _ = RefreshSessionAsync();
@@ -106,7 +66,7 @@ namespace ApGlyphs {
             }
         }
 
-        private async Task RefreshSessionAsync() {
+        private static async Task RefreshSessionAsync() {
             try {
                 if (session == null || itemCache == null) return;
                 await itemCache.FetchItemPool(session, session.Locations.AllLocations);
@@ -117,16 +77,16 @@ namespace ApGlyphs {
             }
         }
 
-        private async Task ConnectAsync() {
-            session = ArchipelagoSessionFactory.CreateSession(WebHostUrl, WebHostPort);
+        private static async Task ConnectAsync() {
+            session = ArchipelagoSessionFactory.CreateSession(ConnectionInfo.WebHostUrl, ConnectionInfo.WebHostPort);
             LoginResult loginResult = session.TryConnectAndLogin(
                 "GLYPHS",
-                SlotName,
+                ConnectionInfo.SlotName,
                 ItemsHandlingFlags.AllItems,
-                ArchipelagoProtocolVersion,
+                AP_PROTOCOL_VERSION,
                 null,
                 null,
-                password,
+                ConnectionInfo.password,
                 true
             );
 
@@ -134,37 +94,39 @@ namespace ApGlyphs {
                 MelonLogger.Error($"Failed to connect: {string.Join(", ", failure.Errors)}");
                 isConnecting = false;
                 return;
-            } else {
-                LoginSuccessful loginSuccessful = loginResult as LoginSuccessful;
-                slotData = loginSuccessful.SlotData;
-                try {
-                    if (slotData != null && slotData.ContainsKey("options") && slotData["options"] is JObject jOptions) {
-                        options = new Dictionary<string, object>();
-                        foreach (JProperty prop in jOptions.Properties()) {
-                            JToken val = prop.Value;
-                            switch (val.Type) {
-                                case JTokenType.Integer:
-                                    options[prop.Name] = (int)val;
-                                    break;
-                                case JTokenType.Float:
-                                    options[prop.Name] = (double)val;
-                                    break;
-                                case JTokenType.Boolean:
-                                    options[prop.Name] = (bool)val;
-                                    break;
-                                case JTokenType.String:
-                                    options[prop.Name] = (string)val;
-                                    break;
-                                default:
-                                    options[prop.Name] = val.ToString();
-                                    break;
-                            }
+            }
+
+            OnConnectionSuccess(loginResult as LoginSuccessful);
+        }
+
+        private static async void OnConnectionSuccess(LoginSuccessful loginSuccessful) {
+            slotData = loginSuccessful.SlotData;
+            try {
+                if (slotData != null && slotData.ContainsKey("options") && slotData["options"] is JObject jOptions) {
+                    options = new Dictionary<string, object>();
+                    foreach (JProperty prop in jOptions.Properties()) {
+                        JToken val = prop.Value;
+                        switch (val.Type) {
+                            case JTokenType.Integer:
+                                options[prop.Name] = (int)val;
+                                break;
+                            case JTokenType.Float:
+                                options[prop.Name] = (double)val;
+                                break;
+                            case JTokenType.Boolean:
+                                options[prop.Name] = (bool)val;
+                                break;
+                            case JTokenType.String:
+                                options[prop.Name] = (string)val;
+                                break;
+                            default:
+                                options[prop.Name] = val.ToString();
+                                break;
                         }
                     }
-                } catch (Exception ex) {
-                    MelonLogger.Error($"Failed to parse slot options: {ex.Message}");
                 }
-
+            } catch (Exception ex) {
+                MelonLogger.Error($"Failed to parse slot options: {ex.Message}");
             }
 
             MelonLogger.Msg("Connected to Multiworld server");
@@ -183,23 +145,25 @@ namespace ApGlyphs {
             isConnected = true;
             isConnecting = false;
 
-            SlotId = session.ConnectionInfo.Slot;
+            ConnectionInfo.SlotId = session.ConnectionInfo.Slot;
 
             if (options.ContainsKey("DeathLink") && Convert.ToBoolean(options["DeathLink"]))
                 DeathLinkManager.EnableDeathLink();
 
-            await OnConnectionSuccess();
-        }
+            session.MessageLog.OnMessageReceived += (msg) => Console.Log(msg);
 
-        private async Task OnConnectionSuccess() {
+            ButtonManager.PopulateBundleContents();
+
+            UpdateHints();
+
             await itemCache.FetchItemPool(session, session.Locations.AllLocations);
         }
 
-        public void CollectItem(ArchipelagoItem apItem) {
-            CollectItem(apItem.locId);
-        }
+        public static void Say(string msg) => session.Say(msg); // Will pipe through a custom message handler later
 
-        public void CollectItem(long locId) {
+        public static void CollectItem(ArchipelagoItem apItem) => CollectItem(apItem.locId);
+
+        public static void CollectItem(long locId) {
             if (!session.Locations.AllMissingLocations.Contains(locId)) // Already collected or invalid ID
                 return;
 
@@ -212,67 +176,46 @@ namespace ApGlyphs {
                 notifMsg = "Found unknown item";
                 notifColor = Color.red;
             } else {
-                if (itemInfo.Player.Slot == SlotId) {
+                if (itemInfo.Player.Slot == ConnectionInfo.SlotId) {
                     notifMsg = $"Found {itemInfo.ItemName}";
                 } else {
                     notifMsg = $"Sent {itemInfo.ItemName} to {itemInfo.Player.Name}";
                 }
-                if (itemInfo.Flags.HasFlag(ItemFlags.Advancement)) notifColor = new Color32(255, 0, 163, 255); // clarity pink
-                else if (itemInfo.Flags.HasFlag(ItemFlags.Trap)) notifColor = Color.red;
-                else notifColor = Color.white;
+                notifColor = GetItemColor(itemInfo);
             }
             NotificationManager.Notify(notifMsg, notifColor);
             session.Locations.CompleteLocationChecks(locationArray);
         }
 
-        public void ClearGoal() {
-            session.SetGoalAchieved();
+        public static Color GetItemColor(Archipelago.MultiClient.Net.Models.ItemInfo itemInfo) {
+            if (itemInfo == null) return Color.white;
+            if (itemInfo.Flags.HasFlag(ItemFlags.Advancement)) return new Color32(255, 0, 163, 255); // clarity pink
+            else if (itemInfo.Flags.HasFlag(ItemFlags.Trap)) return Color.red;
+            else if (itemInfo.Flags.HasFlag(ItemFlags.NeverExclude)) return Color.blue;
+            else return Color.white;
         }
 
-        private void CreateConnectionIndicator() {
-            GameObject canvasObj = new GameObject("AP Canvas");
-            UnityEngine.Object.DontDestroyOnLoad(canvasObj);
-            Canvas canvas = canvasObj.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 9999;
-            canvasObj.AddComponent<CanvasScaler>();
-            canvasObj.AddComponent<GraphicRaycaster>();
-            GameObject rootObj = new GameObject("ConnectionIndicator");
-            rootObj.transform.SetParent(canvasObj.transform, false);
-            RectTransform rootRect = rootObj.AddComponent<RectTransform>();
+        public static Color GetItemColor(ArchipelagoItem apItem) => GetItemColor(apItem.itemInfo);
+
+        public static void UpdateHints() => hints = session.Hints.GetHints(ConnectionInfo.SlotId, session.ConnectionInfo.Team);
+
+        public static void ClearGoal() => session.SetGoalAchieved();
+
+        public static void SetIndicatorVisibility(bool value) {
+            Image img = indicator.GetComponent<Image>();
+            img.color = new Color(img.color.r, img.color.g, img.color.b, value ? 1 : 0);
+        }
+
+        private static void CreateConnectionIndicator() {
+            GameObject indicatorObj = new GameObject("ConnectionIndicator");
+            indicatorObj.transform.SetParent(Main.APCanvas.transform, false);
+            RectTransform rootRect = indicatorObj.AddComponent<RectTransform>();
             rootRect.anchorMin = new Vector2(1f, 0f);
             rootRect.anchorMax = new Vector2(1f, 0f);
             rootRect.pivot = new Vector2(1f, 0f);
             rootRect.anchoredPosition = new Vector2(-50f, 50f);
             rootRect.sizeDelta = new Vector2(96f, 96f);
-            const int orbCount = 6;
-            const float radius = 27f;
-            const float orbSize = 32f;
-            Sprite orbSprite = CreateCircleSprite((int)orbSize);
-            List<RectTransform> orbRects = new List<RectTransform>();
-            for (int i = 0; i < orbCount; i++) {
-                float angleRad = Mathf.Deg2Rad * (i * 360f / orbCount + 360f / (orbCount * 2f));
-                GameObject orbObj = new GameObject($"Orb_{i}");
-                orbObj.transform.SetParent(rootObj.transform, false);
-                RectTransform rect = orbObj.AddComponent<RectTransform>();
-                orbRects.Add(rect);
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = new Vector2(
-                    Mathf.Cos(angleRad) * radius,
-                    Mathf.Sin(angleRad) * radius
-                );
-                rect.sizeDelta = new Vector2(orbSize, orbSize);
-                Image img = orbObj.AddComponent<Image>();
-                img.color = new Color32(49, 107, 132, 255);
-                img.sprite = orbSprite;
-            }
-            orbRects.Sort((a, b) =>
-                b.anchoredPosition.y.CompareTo(a.anchoredPosition.y));
-            foreach (RectTransform rect in orbRects) {
-                rect.SetAsLastSibling();
-            }
-            indicator = rootObj.AddComponent<ClientWrapper.ConnectionIndicator>();
+            indicator = indicatorObj.AddComponent<ConnectionIndicator>();
         }
 
         private static Sprite CreateCircleSprite(int diameter) {
@@ -296,14 +239,35 @@ namespace ApGlyphs {
             );
         }
 
-        /*
-        // that's not how that works bruh
-        public void DEBUG_get_roomstate() {
-            MelonLogger.Msg("DEBUG: " + session.RoomState.ToString());
-        }
-        */
+        public class ConnectionIndicator : MonoBehaviour {
+            void Start() {
+                img = gameObject.AddComponent<Image>();
+                disconnectedSprite = SpriteCache.GetSprite("AP Logo Blue");
+                connectedSprite = SpriteCache.GetSprite("AP Logo Color");
+                img.sprite = disconnectedSprite;
+            }
 
-        public void DEBUG_get_unchecked_locations() {
+            public void SetConnectionState(bool status) {
+                if (status == connected) return;
+                connected = status;
+                if (connected) {
+                    if (!connectedSprite)
+                        connectedSprite = SpriteCache.GetSprite("AP Logo Color");
+                    img.sprite = connectedSprite;
+                } else {
+                    if (!disconnectedSprite)
+                        disconnectedSprite = SpriteCache.GetSprite("AP Logo Blue");
+                    img.sprite = disconnectedSprite;
+                }
+            }
+
+            private bool connected = false;
+            private Image img;
+            private Sprite disconnectedSprite;
+            private Sprite connectedSprite;
+        }
+
+        public static void DEBUG_get_unchecked_locations() {
             MelonLogger.Msg("DEBUG:");
             MelonLogger.Msg("Unchecked locations:");
             foreach (var location in session.Locations.AllMissingLocations) {
@@ -311,7 +275,7 @@ namespace ApGlyphs {
             }
         }
 
-        public void DEBUG_get_checked_locations() {
+        public static void DEBUG_get_checked_locations() {
             MelonLogger.Msg("DEBUG:");
             MelonLogger.Msg("Checked locations:");
             foreach (var location in session.Locations.AllLocationsChecked) {
@@ -319,37 +283,39 @@ namespace ApGlyphs {
             }
         }
 
-        public void DEBUG_collect_location(string location) {
+        public static void DEBUG_collect_location(string location) {
             DEBUG_collect_location(session.Locations.GetLocationIdFromName("GLYPHS", location));
         }
 
-        public void DEBUG_collect_location(long location) {
+        public static void DEBUG_collect_location(long location) {
             long[] locationArray = new long[1];
             locationArray[0] = location;
             session.Locations.CompleteLocationChecks(locationArray);
         }
 
-        public bool initialized = false;
-        private bool isConnecting = false;
-        public bool isConnected = false;
-        private float lastConnectAttempt = -15f;
-        public ArchipelagoSession session;
-        private readonly Version ArchipelagoProtocolVersion = new Version(0, 6, 7);
-        public string WebHostUrl = "archipelago.gg";
-        public int WebHostPort = 12345;
-        public string SlotName = "player 1";
-        public int SlotId = 0;
-        public string password = null;
-        public Dictionary<string, object> slotData;
-        public Dictionary<string, object> options;
-        public ClientWrapper.ConnectionIndicator indicator;
-        public ItemCache itemCache;
-        public InventoryManager inventory;
+        private static bool isConnecting = false;
+        public static bool isConnected = false;
+        private static float lastConnectAttempt = -15f;
+        public static ArchipelagoSession session;
+        private static readonly Version AP_PROTOCOL_VERSION = new Version(0, 6, 8);
+        public static Dictionary<string, object> slotData;
+        public static Dictionary<string, object> options;
+        public static Archipelago.MultiClient.Net.Models.Hint[] hints;
+        private static ConnectionIndicator indicator;
+        public static ItemCache itemCache = new ItemCache();
+        private const float CONNECTION_RETRY_INTERVAL = 15f;
+
+        public struct ConnectionInfo {
+            public static string WebHostUrl = "archipelago.gg";
+            public static int WebHostPort = 12345;
+            public static string SlotName = "player 1";
+            public static int SlotId = 0;
+            public static string password = null;
+        }
 
         // Periodic session update control
-        private float lastSessionUpdate = -999f;
-        public float SessionUpdateIntervalSeconds = 5f;
-        private bool sessionUpdateInProgress = false;
-        public bool enablePeriodicSessionUpdates = true;
+        private static float lastSessionUpdate = -999f;
+        public static float SessionUpdateIntervalSeconds = 5f;
+        private static bool sessionUpdateInProgress = false;
     }
 }

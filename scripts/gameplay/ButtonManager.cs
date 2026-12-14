@@ -17,9 +17,8 @@ namespace ApGlyphs {
             if (!button) return false;
 
             if (awaitingSlotData) {
-                randomizeColors = Convert.ToBoolean(client.options["ButtonColorsRandomized"]);
-                if (randomizeColors) {
-                    if (client.slotData.TryGetValue("button_colors", out object rawColors)) {
+                if ((int)NetworkClient.options["random_button_color_percent"] > 0) {
+                    if (NetworkClient.slotData.TryGetValue("button_colors", out object rawColors)) {
                         Dictionary<int, int> buttonColors = ((JObject)rawColors).ToObject<Dictionary<int, int>>();
                         foreach (var (key, value) in buttonColors) {
                             if (value < 0 || value > 5) continue;
@@ -28,7 +27,7 @@ namespace ApGlyphs {
                     }
                 }
 
-                if (client.slotData.TryGetValue("broken_buttons", out object rawBrokenButtonIds)) {
+                if (NetworkClient.slotData.TryGetValue("broken_buttons", out object rawBrokenButtonIds)) {
                     foreach (int buttonId in ((JArray)rawBrokenButtonIds).ToObject<List<int>>()) {
                         brokenButtonIds.Add(buttonId);
                     }
@@ -36,8 +35,6 @@ namespace ApGlyphs {
 
                 awaitingSlotData = false;
             }
-
-            // if (!randomizeColors) return false; // Temporary fix. Cleaner fix coming in 2.0.0
 
             if (button.gameObject.GetComponent<ApButton>()) {
                 ApButton apb = button.gameObject.GetComponent<ApButton>();
@@ -101,17 +98,27 @@ namespace ApGlyphs {
         }
 
         public static void UpdateButtons() {
-            if (!inventory) inventory = SceneSearcher.Find("Manager intro")?.GetComponent<InventoryManager>();
-            if (!inventory) return;
-            foreach (var (key, value) in inventory.items) {
+            foreach (var (key, value) in InventoryManager.items) {
                 //MelonLogger.Msg($"{key}: {value}");
                 if (key.StartsWith("Button Shard")) {
                     //MelonLogger.Msg($"Found button shard {Convert.ToInt32(key.Split(' ')[2])}");
                     CollectShard(Convert.ToInt32(key.Split(' ')[2]));
                 }
+
+                if (key.StartsWith("Shard Bundle")) {
+                    List<int> shards = bundleContents[key];
+                    foreach (int shard in shards)
+                        CollectShard(shard);
+                }
             }
         }
 
+        public static void PopulateBundleContents() {
+            if (NetworkClient.slotData.TryGetValue("shard_bundles", out object bundlesObj) && bundlesObj is JObject bundlesJson)
+                bundleContents = bundlesJson.ToObject<Dictionary<string, List<int>>>();
+        }
+
+        // Might end up moving this to a data file
         private static readonly Dictionary<string, int> paths = new Dictionary<string, int>() {
             {"World/Region1/(R3A)/Save Button (HDD)/Button", 0},
             {"World/Region1/(R1E)/Launcher/Button/Button", 1},
@@ -385,9 +392,7 @@ namespace ApGlyphs {
         private static readonly List<ApButton> loadedButtons = new List<ApButton>();
         private static readonly Dictionary<int, ButtonColor> colorKey = new Dictionary<int, ButtonColor>();
         private static readonly List<int> brokenButtonIds = new List<int>();
-        public static NetworkClient client;
-        private static InventoryManager inventory;
-        public static bool randomizeColors = false;
+        public static Dictionary<string, List<int>> bundleContents = new Dictionary<string, List<int>>();
         private static bool awaitingSlotData = true;
         public enum ButtonColor {
             SAVE = -1,

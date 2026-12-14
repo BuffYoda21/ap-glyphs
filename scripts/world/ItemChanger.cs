@@ -8,16 +8,13 @@ using UnityEngine.SceneManagement;
 
 namespace ApGlyphs {
     [HarmonyPatch]
-    public class ItemChanger {
-#pragma warning disable IDE0060 // Remove unused parameter warning
+    public static class ItemChanger {
         [HarmonyPatch(typeof(SceneManager), "Internal_SceneLoaded")]
         [HarmonyPostfix]
         public static void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
             if (scene.handle == lastSceneHandle) return;
             lastSceneHandle = scene.handle;
-
-            if (!gamestate) gamestate = SceneSearcher.Find("Manager intro")?.GetComponent<GamestateManager>();
-            if (!client) client = SceneSearcher.Find("Manager intro")?.GetComponent<ClientWrapper>();
+            if (mode == LoadSceneMode.Additive) return;
 
             if (scene.name == "Game")
                 PlaceItemsGame();
@@ -28,10 +25,10 @@ namespace ApGlyphs {
             else
                 CheckForCutsceneReward(scene.name);
         }
-#pragma warning restore IDE0060 // Restore unused parameter warning
 
         private static void PlaceItemsGame() {
             APItemParent = new GameObject("AP_Items").transform;
+            mapPinParent = new GameObject("AP Map Pins").transform;
             long locId;
             string name;
 
@@ -50,6 +47,7 @@ namespace ApGlyphs {
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.SetActive(false);
                 dashOrb.AddComponent<ReplaceOnEnable>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -63,6 +61,7 @@ namespace ApGlyphs {
                 apItem.transform.position = map.transform.position;
                 map.transform.position = map.transform.position = new Vector3(-9.95f, -1.4814f, 0f); // for some reason setting playerprefs doesn't give map so just moving it to the player on load
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -85,6 +84,7 @@ namespace ApGlyphs {
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.SetActive(false);
                 cube2.AddComponent<ReplaceOnEnable>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -107,6 +107,7 @@ namespace ApGlyphs {
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.SetActive(false);
                 shard9.AddComponent<ReplaceOnEnable>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -132,6 +133,7 @@ namespace ApGlyphs {
                 GameObject carGrouping = coneHat.transform.parent.gameObject;
                 carGrouping.AddComponent<ReplaceOnEnable>().replacement = apItem;
                 carGrouping.GetComponent<ReplaceOnEnable>().destroyTarget = coneHat;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -151,6 +153,7 @@ namespace ApGlyphs {
                 apItem.transform.position = new Vector3(395f, 15f, 0f);
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.AddComponent<SeedCounter>().hiddenPosition = new Vector3(395f, 50f, 0f);
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -163,6 +166,7 @@ namespace ApGlyphs {
                 apItem.transform.position = new Vector3(402f, 15f, 0f);
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.AddComponent<SeedCounter>().hiddenPosition = new Vector3(402f, 50f, 0f);
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -179,6 +183,7 @@ namespace ApGlyphs {
                 apItem.SetActive(false);
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 cube1.AddComponent<ReplaceOnEnable>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -196,6 +201,7 @@ namespace ApGlyphs {
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.SetActive(false);
                 blueStone.AddComponent<ReplaceOnDestroy>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -210,6 +216,7 @@ namespace ApGlyphs {
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.SetActive(false);
                 redStone.AddComponent<ReplaceOnDestroy>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -228,6 +235,7 @@ namespace ApGlyphs {
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.SetActive(false);
                 shard12.AddComponent<ReplaceOnEnable>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -246,6 +254,7 @@ namespace ApGlyphs {
                 token7.GetComponent<SpriteRenderer>().color = new Color(0f, 0f, 0f, 0f);
                 UnityEngine.Object.Destroy(token7.GetComponent<Pickup>());
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -263,6 +272,7 @@ namespace ApGlyphs {
                 apItem.SetActive(false);
                 collapseController.AddComponent<ReplaceOnEnable>().replacement = apItem;
                 collapseController.GetComponent<ReplaceOnEnable>().doNotDestroy = true;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -284,6 +294,7 @@ namespace ApGlyphs {
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.SetActive(false);
                 gold2.AddComponent<ReplaceOnEnable>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -301,6 +312,7 @@ namespace ApGlyphs {
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 apItem.SetActive(false);
                 gold3.AddComponent<ReplaceOnEnable>().replacement = apItem;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -324,6 +336,7 @@ namespace ApGlyphs {
                 apItem.SetActive(false);
                 nullBoss.AddComponent<ReplaceOnDestroy>().replacement = apItem;
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -340,9 +353,10 @@ namespace ApGlyphs {
                 shopItem1.name = $"{locId}_{name}";
                 ApShopItem shopItem = shopItem1.AddComponent<ApShopItem>();
                 shopItem.shopId = 1;
-                shopItem.price = Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[shopItem.shopId - 1]);
+                shopItem.price = Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[shopItem.shopId - 1]);
                 shopItem.locId = locId;
                 purchaseTrigger.items.Add(shopItem);
+                PlaceMapPin(locId, name, shopItem1);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -354,9 +368,10 @@ namespace ApGlyphs {
                 shopItem2.name = $"{locId}_{name}";
                 ApShopItem shopItem = shopItem2.AddComponent<ApShopItem>();
                 shopItem.shopId = 2;
-                shopItem.price = Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[shopItem.shopId - 1]);
+                shopItem.price = Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[shopItem.shopId - 1]);
                 shopItem.locId = locId;
                 purchaseTrigger.items.Add(shopItem);
+                PlaceMapPin(locId, name, shopItem2);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -368,9 +383,10 @@ namespace ApGlyphs {
                 shopItem3.name = $"{locId}_{name}";
                 ApShopItem shopItem = shopItem3.AddComponent<ApShopItem>();
                 shopItem.shopId = 3;
-                shopItem.price = Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[shopItem.shopId - 1]);
+                shopItem.price = Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[shopItem.shopId - 1]);
                 shopItem.locId = locId;
                 purchaseTrigger.items.Add(shopItem);
+                PlaceMapPin(locId, name, shopItem3);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -382,9 +398,10 @@ namespace ApGlyphs {
                 shopItem4.name = $"{locId}_{name}";
                 ApShopItem shopItem = shopItem4.AddComponent<ApShopItem>();
                 shopItem.shopId = 4;
-                shopItem.price = Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[shopItem.shopId - 1]);
+                shopItem.price = Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[shopItem.shopId - 1]);
                 shopItem.locId = locId;
                 purchaseTrigger.items.Add(shopItem);
+                PlaceMapPin(locId, name, shopItem4);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -399,6 +416,7 @@ namespace ApGlyphs {
                 apItem.SetActive(false);
                 partyHat.AddComponent<ReplaceOnEnable>().replacement = apItem;
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -467,7 +485,7 @@ namespace ApGlyphs {
                 apItem.SetActive(false);
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
                 collapseController.AddComponent<BombHatPickupReplacer>().replacement = apItem;
-
+                PlaceMapPin(locId, name, apItem).transform.SetParent(apItem.transform);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {locId}_{name}: {ex.Message}");
             }
@@ -552,35 +570,33 @@ namespace ApGlyphs {
         }
 
         private static void CheckForCutsceneReward(string sceneName) {
-            if (!gamestate) return;
             switch (sceneName) {
                 case "TheFalseEnding":
-                    gamestate.SaveFlag("FalseEnding");
+                    GamestateManager.SaveFlag("FalseEnding");
                     break;
                 case "TheGoodEnding":
-                    gamestate.SaveFlag("GoodEnding");
+                    GamestateManager.SaveFlag("GoodEnding");
                     break;
                 case "TheTrueEnding":
-                    gamestate.SaveFlag("TrueEnding");
+                    GamestateManager.SaveFlag("TrueEnding");
                     break;
                 case "Smilemask":
-                    gamestate.SaveFlag("SmilemaskEnding");
+                    GamestateManager.SaveFlag("SmilemaskEnding");
                     break;
                 case "PerfectClarity":
-                    gamestate.SaveFlag("PerfectClarity");
+                    GamestateManager.SaveFlag("PerfectClarity");
                     break;
                 case "Omnipotence":
-                    gamestate.SaveFlag("OmnipotenceEnding");
+                    GamestateManager.SaveFlag("OmnipotenceEnding");
                     break;
                 case "TheVeryEnd":
-                    gamestate.SaveFlag("EpilogueEnding");
+                    GamestateManager.SaveFlag("EpilogueEnding");
                     break;
                 case "Escape":
-                    if (!client) return;
-                    if (!client.client.itemCache.checkedLocations.Contains(69))
-                        client.client.CollectItem(69);
-                    if (!client.client.itemCache.checkedLocations.Contains(70))
-                        client.client.CollectItem(70);
+                    if (!NetworkClient.itemCache.checkedLocations.Contains(69))
+                        NetworkClient.CollectItem(69);
+                    if (!NetworkClient.itemCache.checkedLocations.Contains(70))
+                        NetworkClient.CollectItem(70);
                     break;
             }
         }
@@ -596,16 +612,47 @@ namespace ApGlyphs {
                     apItem.transform.position = offset;
                 }
                 apItem.AddComponent<ArchipelagoItem>().locId = locId;
+                PlaceMapPin(locId, name, apItem);
             } catch (Exception ex) {
                 MelonLogger.Error($"Failed to place {apItem.name}: {ex.Message}");
             }
             return apItem;
         }
 
+        public static GameObject PlaceMapPin(long locId, string name, GameObject item) {
+            GameObject mapPin = new GameObject($"{locId}_{name}");
+            mapPin.transform.SetParent(mapPinParent, true);
+            mapPin.transform.position = item.transform.position;
+            mapPin.transform.localScale = new Vector3(5f, 5f, 1f);
+            SpriteRenderer pinSpriteRenderer = mapPin.AddComponent<SpriteRenderer>();
+            if (!mapPinSprite) mapPinSprite = Resources.Load<Sprite>("sprites/ui/title icon/SaveFile - Map"); // unused save file icon for collecting the map :)
+            pinSpriteRenderer.sprite = mapPinSprite;
+            pinSpriteRenderer.sortingOrder = 98;
+            mapPin.layer = MAP_LAYER;
+            ApMapPin pinComp = mapPin.AddComponent<ApMapPin>();
+            ArchipelagoItem itemComp = item.GetComponent<ArchipelagoItem>();
+            if (itemComp) {
+                itemComp.mapPin = mapPin;
+                pinComp.item = itemComp;
+            }
+            return mapPin;
+        }
+
+        public static void UpdatePins() {
+            for (int i = mapPinParent.childCount - 1; i >= 0; i--) {
+                Transform child = mapPinParent.GetChild(i);
+                ApMapPin pin = child?.GetComponent<ApMapPin>();
+                if (!pin) continue;
+                if (!pin.item || NetworkClient.session.Locations.AllLocationsChecked.Contains(pin.item.locId))
+                    UnityEngine.Object.Destroy(pin.gameObject);
+            }
+        }
+
         private static int lastSceneHandle = -1;
-        private static GamestateManager gamestate;
         private static BetweenListener betweenListener;
-        private static ClientWrapper client;
         private static Transform APItemParent;
+        private static Transform mapPinParent;
+        private static Sprite mapPinSprite;
+        private const int MAP_LAYER = 9;
     }
 }

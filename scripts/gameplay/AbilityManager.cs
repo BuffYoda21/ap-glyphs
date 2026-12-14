@@ -10,20 +10,16 @@ using UnityEngine.SceneManagement;
 namespace ApGlyphs {
     [HarmonyPatch]
     public static class AbilityManager {
-#pragma warning disable IDE0060 // Remove unused parameter warning
         [HarmonyPatch(typeof(SceneManager), "Internal_SceneLoaded")]
         [HarmonyPostfix]
         public static void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
             if (scene.handle == lastSceneHandle) return;
             lastSceneHandle = scene.handle;
+            if (mode == LoadSceneMode.Additive) return;
             AbilityManager.scene = scene;
             if (scene.name != "Game" && scene.name != "Memory" && scene.name != "Outer Void") return;
-            if (!inventory) inventory = SceneSearcher.Find("Manager intro")?.GetComponent<InventoryManager>();
-            inventory.scene = scene;
-            if (!client) client = SceneSearcher.Find("Manager intro")?.GetComponent<ClientWrapper>();
             MelonCoroutines.Start(DelayedCall());
         }
-#pragma warning restore IDE0060 // Restore unused parameter warning
 
         // fixes the issue where the player always starts from world spawn
         private static IEnumerator DelayedCall() {
@@ -34,14 +30,19 @@ namespace ApGlyphs {
         public static void UpdatePlayer() => UpdatePlayer(true);
 
         public static void UpdatePlayer(bool save) {
-            ButtonManager.UpdateButtons();
             if (!sm) sm = SceneSearcher.Find("Manager intro")?.GetComponent<SaveManager>();
-            if (!inventory) inventory = SceneSearcher.Find("Manager intro")?.GetComponent<InventoryManager>();
-            if ((scene.name != "Game" && scene.name != "Memory" && scene.name != "Outer Void") || !inventory || !inventory.inventoryLoaded || !sm) return;
+            if ((scene.name != "Game" && scene.name != "Memory" && scene.name != "Outer Void") || !InventoryManager.inventoryLoaded || !sm) return;
             if (!player) player = SceneSearcher.Find("Player")?.GetComponent<PlayerController>();
             if (!player) return;
             if (wraithRequirement == WraithRequirement.Undefined) GetWraithRequirement();
+
+            ButtonManager.UpdateButtons();
+            VoidGateManager.UpdateGate();
+            WizardTriggerManager.UpdateTrigger();
             ClarityAltarManager.CheckAltarActivation();
+            GamestateManager.UpdateTokens();
+            ShopCounter.UpdateCounters();
+            ItemChanger.UpdatePins();
 
             //PlayerPrefs.SetString("Unlocked-map", "true");    // doesn't work for some reason. ItemChanger.cs moves map to player on load now as a workaround
             player.mapDisabled = true;
@@ -58,7 +59,7 @@ namespace ApGlyphs {
             player.maxHp = 100;
             player.goldfragments = 0;
 
-            foreach (KeyValuePair<string, int> kv in inventory.items) {
+            foreach (KeyValuePair<string, int> kv in InventoryManager.items) {
                 switch (kv.Key) {
                     case "Map":
                         player.mapDisabled = false;
@@ -137,35 +138,33 @@ namespace ApGlyphs {
         }
 
         private static void GetWraithRequirement() {
-            wraithRequirement = (WraithRequirement)Convert.ToInt32(client.client.options["WraithRequirements"]);
+            wraithRequirement = (WraithRequirement)Convert.ToInt32(NetworkClient.options["wraith_requirements"]);
             switch (wraithRequirement) {
                 case WraithRequirement.Vanilla: wraithRequirement = WraithRequirement.SilverShard; wraithRequirementCount = 15; break;
-                case WraithRequirement.SilverShard: wraithRequirementCount = Convert.ToInt32(client.client.options["WraithSilverCount"]); break;
-                case WraithRequirement.GoldShard: wraithRequirementCount = Convert.ToInt32(client.client.options["WraithGoldCount"]); break;
-                case WraithRequirement.SmileToken: wraithRequirementCount = Convert.ToInt32(client.client.options["WraithSmileCount"]); break;
-                case WraithRequirement.RuneCube: wraithRequirementCount = Convert.ToInt32(client.client.options["WraithRuneCount"]); break;
-                case WraithRequirement.GlyphStone: wraithRequirementCount = Convert.ToInt32(client.client.options["WraithGlyphstoneCount"]); break;
+                case WraithRequirement.SilverShard: wraithRequirementCount = Convert.ToInt32(NetworkClient.options["wraith_silver_count"]); break;
+                case WraithRequirement.GoldShard: wraithRequirementCount = Convert.ToInt32(NetworkClient.options["wraith_gold_count"]); break;
+                case WraithRequirement.SmileToken: wraithRequirementCount = Convert.ToInt32(NetworkClient.options["wraith_smile_count"]); break;
+                case WraithRequirement.RuneCube: wraithRequirementCount = Convert.ToInt32(NetworkClient.options["wraith_rune_count"]); break;
+                case WraithRequirement.GlyphStone: wraithRequirementCount = Convert.ToInt32(NetworkClient.options["wraith_glyphstone_count"]); break;
             }
         }
 
         private static bool HasMetWraithRequirement() {
-            int itemCount = 0;
+            int itemCount;
             switch (wraithRequirement) {
                 case WraithRequirement.Undefined: return false;
                 case WraithRequirement.None: return true;
-                case WraithRequirement.Intended: return inventory.items.TryGetValue("Silver Shard", out itemCount) && itemCount >= 15 && inventory.items.TryGetValue("Glyphstone", out itemCount) && itemCount >= 3;
-                case WraithRequirement.SilverShard: return inventory.items.TryGetValue("Silver Shard", out itemCount) && itemCount >= wraithRequirementCount;
-                case WraithRequirement.GoldShard: return inventory.items.TryGetValue("Gold Shard", out itemCount) && itemCount >= wraithRequirementCount;
-                case WraithRequirement.SmileToken: return inventory.items.TryGetValue("Smile Token", out itemCount) && itemCount >= wraithRequirementCount;
-                case WraithRequirement.RuneCube: return inventory.items.TryGetValue("Rune Cube", out itemCount) && itemCount >= wraithRequirementCount;
-                case WraithRequirement.GlyphStone: return inventory.items.TryGetValue("Glyphstone", out itemCount) && itemCount >= wraithRequirementCount;
+                case WraithRequirement.Intended: return InventoryManager.items.TryGetValue("Silver Shard", out itemCount) && itemCount >= 15 && InventoryManager.items.TryGetValue("Glyphstone", out itemCount) && itemCount >= 3;
+                case WraithRequirement.SilverShard: return InventoryManager.items.TryGetValue("Silver Shard", out itemCount) && itemCount >= wraithRequirementCount;
+                case WraithRequirement.GoldShard: return InventoryManager.items.TryGetValue("Gold Shard", out itemCount) && itemCount >= wraithRequirementCount;
+                case WraithRequirement.SmileToken: return InventoryManager.items.TryGetValue("Smile Token", out itemCount) && itemCount >= wraithRequirementCount;
+                case WraithRequirement.RuneCube: return InventoryManager.items.TryGetValue("Rune Cube", out itemCount) && itemCount >= wraithRequirementCount;
+                case WraithRequirement.GlyphStone: return InventoryManager.items.TryGetValue("Glyphstone", out itemCount) && itemCount >= wraithRequirementCount;
                 default: return false;
             }
         }
 
         private static SaveManager sm;
-        private static InventoryManager inventory;
-        private static ClientWrapper client;
         private static PlayerController player;
         private static Scene scene;
         private static int lastSceneHandle = -1;

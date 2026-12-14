@@ -69,13 +69,14 @@ namespace ApGlyphs {
         public static void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
             if (scene.handle == lastSceneHandle) return;
             lastSceneHandle = scene.handle;
+            if (mode == LoadSceneMode.Additive) return;
             if (!betweenListener) betweenListener = SceneSearcher.Find("Manager intro")?.GetComponent<BetweenListener>();
             if (betweenListener) betweenListener.Start();
         }
 
         [HarmonyPatch(typeof(BetweenManager), "GenerateFountainRoom")]
         [HarmonyPostfix]
-        public static void GenerateFountainRoom(BetweenManager __instance) {
+        public static void GenerateFountainRoom() {
             if (!betweenListener) betweenListener = SceneSearcher.Find("Manager intro")?.GetComponent<BetweenListener>();
             if (!betweenListener) return;
             betweenListener.PlaceFountainRoomItem(SceneSearcher.Find("Fountain(Clone)")?.gameObject);

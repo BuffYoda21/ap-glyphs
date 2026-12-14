@@ -3,31 +3,25 @@ using UnityEngine;
 namespace ApGlyphs {
     public class SeedCounter : MonoBehaviour {
         public void Start() {
-            inventory = SceneSearcher.Find("Manager intro")?.GetComponent<InventoryManager>();
             unhiddenPosition = transform.position;
+            transform.position = hiddenPosition;
         }
 
         public void Update() {
-            if (!inventory) return;
-            if (inventory.items.ContainsKey("Seeds") && inventory.items["Seeds"] >= 10 && isHidden)
+            if (Time.time < nextUpdate) return;
+            nextUpdate = Time.time + UPDATE_INTERVAL;
+            if (InventoryManager.items.TryGetValue("Seeds", out int count) && count >= 10)
                 Appear();
-            else if (!inventory.items.ContainsKey("Seeds") || inventory.items["Seeds"] < 10 && !isHidden)
-                Hide();
         }
 
         private void Appear() {
             transform.position = unhiddenPosition;
-            isHidden = false;
+            Destroy(this);
         }
 
-        private void Hide() {
-            transform.position = hiddenPosition;
-            isHidden = true;
-        }
-
-        private InventoryManager inventory;
         public Vector3 hiddenPosition;
         public Vector3 unhiddenPosition;
-        private bool isHidden = false;
+        private float nextUpdate = -1f;
+        private const float UPDATE_INTERVAL = 5f;
     }
 }

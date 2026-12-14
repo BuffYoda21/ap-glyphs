@@ -13,10 +13,11 @@ namespace ApGlyphs {
             if (!player) player = SceneSearcher.Find("Player")?.GetComponent<PlayerController>();
             if (player && !rb) rb = player.GetComponent<Rigidbody2D>();
             if (!camera) camera = SceneSearcher.Find("Main Camera Parent/Main Camera");
+            gracePeriodEndTime = Time.time + GRACE_PERIOD;
         }
 
         public static void SpawnTrap(string trapName) {
-            if (!traps.ContainsKey(trapName)) return;
+            if (Time.time < gracePeriodEndTime || !traps.ContainsKey(trapName)) return;
             Trap trap = traps[trapName];
             switch (trap) {
                 case Trap.Momentum:
@@ -39,17 +40,18 @@ namespace ApGlyphs {
 
         private static void MomentumTrap() {
             if (!rb) return;
-            rb.AddForce(new Vector2(UnityEngine.Random.Range(-30f, 30f), UnityEngine.Random.Range(-30f, 30f)), ForceMode2D.Impulse);
+            rb.AddForce(new Vector2(Random.Range(-30f, 30f), Random.Range(-30f, 30f)), ForceMode2D.Impulse);
         }
 
         // call on mod start
         public static void PrepareJohnTrap() {
             if (johnTrapSetUp) return;
-            SceneManager.LoadScene("Outer Void", LoadSceneMode.Single);
-            MelonCoroutines.Start(WaitForVoidSetup());
+            asyncLoadScene = SceneManager.LoadSceneAsync("Outer Void", LoadSceneMode.Additive);
         }
 
-        private static IEnumerator WaitForVoidSetup() {
+        private static IEnumerator WaitForVoidSetup(Scene voidScene) {
+            if (voidScene.name != "Outer Void") yield break;
+            // while (!asyncLoadScene.isDone) yield return null; // Assembly stripping makes this throw an exception. SCREW YOU IL2CPP
             do {
                 vgm = GameObject.Find("Void [Game Manager]");
                 john = GameObject.Find("Clarity Figure"); ;
@@ -67,7 +69,7 @@ namespace ApGlyphs {
             flickerScreens.transform.SetParent(null);
             Object.DontDestroyOnLoad(flickerScreens);
             johnTrapSetUp = true;
-            SceneManager.LoadScene("Title", LoadSceneMode.Single);
+            SceneManager.UnloadSceneAsync(voidScene);
         }
 
         private static void JohnTrap() {
@@ -83,6 +85,8 @@ namespace ApGlyphs {
             Vector3 offset = Random.insideUnitCircle.normalized * 30f;
             john.transform.position = player.transform.position + offset;
             johnAi.Start();
+            johnAi.player = player;
+            johnAi.vgm = vgm.GetComponent<VoidGameManager>();
             johnAi.PlayerSighted();
             TimerManager.StartTimer(30f);
             MelonCoroutines.Start(JohnTrapTimer(30f, john));
@@ -123,7 +127,7 @@ namespace ApGlyphs {
 
         private static void ScreenFlipTrap() {
             if (!camera) return;
-            float z = (float)UnityEngine.Random.Range(-100, 100) / 100f;
+            float z = Random.Range(-100, 100) / 100f;
             float w = 1f - z;
             camera.localRotation = new Quaternion(0f, 0f, z, w);
             TimerManager.StartTimer(30f);
@@ -155,17 +159,21 @@ namespace ApGlyphs {
             lastSceneHandle = scene.handle;
             if (scene.name == "Title") PrepareJohnTrap();
             if (scene.name != "Game" && scene.name != "Memory" && scene.name != "Outer Void") return;
-            Init();
+            if (scene.name == "Outer Void" && mode == LoadSceneMode.Additive) // this is just to catch our additive load from PrepareJohnTrap()
+                MelonCoroutines.Start(WaitForVoidSetup(scene));
+            else
+                Init();
         }
 
         [HarmonyPatch(typeof(SceneManager), "Internal_ActiveSceneChanged")]
         [HarmonyPrefix]
-        public static void BeforeSceneChange(Scene previousActiveScene, Scene newActiveScene) {
+        public static void BeforeSceneChange() {
             if (!flickerScreens) return;
             flickerScreens.transform.SetParent(null);
             Object.DontDestroyOnLoad(flickerScreens);
         }
 
+        private static AsyncOperation asyncLoadScene;
         private static PlayerController player;
         private static Rigidbody2D rb;
         private static Transform camera;
@@ -175,6 +183,8 @@ namespace ApGlyphs {
         private static GameObject flickerScreens;
         private static bool johnTrapSetUp = false;
         private static int lastSceneHandle = -1;
+        private static float gracePeriodEndTime = -1f;
+        private const float GRACE_PERIOD = 5f;
         private static Dictionary<string, Trap> traps = new Dictionary<string, Trap>() {
             { "Momentum Trap", Trap.Momentum },
             { "John Trap", Trap.John },

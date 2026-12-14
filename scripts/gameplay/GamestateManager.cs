@@ -4,13 +4,11 @@ using System.IO;
 using MelonLoader;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using UnityEngine;
 
 namespace ApGlyphs {
-    public class GamestateManager : MonoBehaviour {
-        public void Start() {
-            if (!client) client = SceneSearcher.Find("Manager intro")?.GetComponent<ClientWrapper>();
-            if (itemCache == null) itemCache = itemCache = client.client.itemCache;
+    public static class GamestateManager {
+        static GamestateManager() {
+            if (itemCache == null) itemCache = itemCache = NetworkClient.itemCache;
             LoadGamestateFromFile();
             if (!stateLoaded || itemCache == null) return;
             foreach (string flag in flags) {
@@ -21,34 +19,32 @@ namespace ApGlyphs {
             }
         }
 
-        public void Update() {
-            if (itemCache == null || !itemCache.itemsReady || spentTokens != -1) return;
+        public static void UpdateTokens() {
+            if (itemCache == null || !itemCache.itemsReady) return;
             spentTokens = 0;
             foreach (int itemId in purchasedItemIds) {
                 if (itemCache.checkedLocations.Contains(itemId + 59)) {
                     switch (itemId) {
                         case 1:
-                            spentTokens += Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[itemId - 1]);
+                            spentTokens += Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[itemId - 1]);
                             break;
                         case 2:
-                            spentTokens += Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[itemId - 1]);
+                            spentTokens += Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[itemId - 1]);
                             break;
                         case 3:
-                            spentTokens += Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[itemId - 1]);
+                            spentTokens += Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[itemId - 1]);
                             break;
                         case 4:
-                            spentTokens += Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[itemId - 1]);
+                            spentTokens += Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[itemId - 1]);
                             break;
                     }
                 }
             }
         }
 
-        private void FetchGoal() {
-            if (!client) client = SceneSearcher.Find("Manager intro")?.GetComponent<ClientWrapper>();
-            if (!client) return;
+        private static void FetchGoal() {
             try {
-                switch ((int)client.client.options["Goal"]) {
+                switch ((int)NetworkClient.options["goal"]) {
                     case (int)Goal.FalseEnding: goal = Goal.FalseEnding; break;
                     case (int)Goal.GoodEnding: goal = Goal.GoodEnding; break;
                     case (int)Goal.TrueEnding: goal = Goal.TrueEnding; break;
@@ -56,7 +52,7 @@ namespace ApGlyphs {
                     case (int)Goal.Epilogue: goal = Goal.Epilogue; break;
                     case (int)Goal.AllEndings: goal = Goal.AllEndings; break;
                     default:
-                        MelonLogger.Error("Failed to parse " + client.client.options["Goal"]);
+                        MelonLogger.Error("Failed to parse " + NetworkClient.options["goal"]);
                         break;
                 }
             } catch (Exception ex) {
@@ -64,7 +60,7 @@ namespace ApGlyphs {
             }
         }
 
-        public bool LoadGamestateFromFile() {
+        public static bool LoadGamestateFromFile() {
             string statePath = GetStatePath();
 
             try {
@@ -86,7 +82,7 @@ namespace ApGlyphs {
             }
         }
 
-        public bool SaveStateToFile() {
+        public static bool SaveStateToFile() {
             string statePath = GetStatePath();
             try {
                 string json = JsonConvert.SerializeObject(
@@ -102,45 +98,45 @@ namespace ApGlyphs {
             }
         }
 
-        public void SaveFlag(string flag) {
+        public static void SaveFlag(string flag) {
             if (flags.Contains(flag)) return;
             flags.Add(flag);
             CheckForGameCompletion();
             SaveStateToFile();
         }
 
-        public void CheckForGameCompletion() {
+        public static void CheckForGameCompletion() {
             if (goal == Goal.None) FetchGoal();
             if (goal == Goal.None) return;
             switch (goal) {
                 case Goal.FalseEnding:
                     if (flags.Contains("FalseEnding"))
-                        client.client.ClearGoal();
+                        NetworkClient.ClearGoal();
                     break;
                 case Goal.GoodEnding:
                     if (flags.Contains("GoodEnding"))
-                        client.client.ClearGoal();
+                        NetworkClient.ClearGoal();
                     break;
                 case Goal.TrueEnding:
                     if (flags.Contains("TrueEnding"))
-                        client.client.ClearGoal();
+                        NetworkClient.ClearGoal();
                     break;
                 case Goal.AllStarEndings:
                     if (flags.Contains("SmilemaskEnding") && flags.Contains("PerfectClarity") && flags.Contains("OmnipotenceEnding"))
-                        client.client.ClearGoal();
+                        NetworkClient.ClearGoal();
                     break;
                 case Goal.Epilogue:
                     if (flags.Contains("EpilogueEnding"))
-                        client.client.ClearGoal();
+                        NetworkClient.ClearGoal();
                     break;
                 case Goal.AllEndings:
                     if (flags.Contains("FalseEnding") && flags.Contains("GoodEnding") && flags.Contains("TrueEnding") && flags.Contains("SmilemaskEnding") && flags.Contains("PerfectClarity") && flags.Contains("OmnipotenceEnding") && flags.Contains("EpilogueEnding"))
-                        client.client.ClearGoal();
+                        NetworkClient.ClearGoal();
                     break;
             }
         }
 
-        private string GetStatePath() {
+        private static string GetStatePath() {
             string userDataDir = Path.Combine(Environment.CurrentDirectory, "UserData");
             if (!Directory.Exists(userDataDir))
                 Directory.CreateDirectory(userDataDir);
@@ -148,13 +144,12 @@ namespace ApGlyphs {
             return statePath;
         }
 
-        private List<string> flags = new List<string>();
-        public bool stateLoaded = false;
-        private ClientWrapper client;
-        private Goal goal = Goal.None;
-        private List<int> purchasedItemIds = new List<int>();
-        public int spentTokens = -1;
-        private ItemCache itemCache;
+        private static List<string> flags = new List<string>();
+        public static bool stateLoaded = false;
+        private static Goal goal = Goal.None;
+        private static List<int> purchasedItemIds = new List<int>();
+        public static int spentTokens = -1;
+        private static ItemCache itemCache;
         private enum Goal : int {
             None = 0,
             FalseEnding = 1,

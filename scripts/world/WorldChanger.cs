@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using HarmonyLib;
 using Il2Cpp;
@@ -11,14 +10,12 @@ using UnityEngine.SceneManagement;
 namespace ApGlyphs {
     [HarmonyPatch]
     public class WorldChanger {
-#pragma warning disable IDE0060 // Remove unused parameter warning
         [HarmonyPatch(typeof(SceneManager), "Internal_SceneLoaded")]
         [HarmonyPostfix]
         public static void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
             if (scene.handle == lastSceneHandle) return;
             lastSceneHandle = scene.handle;
-
-            if (!client) client = SceneSearcher.Find("Manager intro")?.GetComponent<ClientWrapper>();
+            if (mode == LoadSceneMode.Additive) return;
 
             if (scene.name == "Game")
                 EditWorldGame();
@@ -27,7 +24,6 @@ namespace ApGlyphs {
             else if (scene.name == "Outer Void")
                 EditWorldOuterVoid();
         }
-#pragma warning restore IDE0060 // Restore unused parameter warning
 
         private static void EditWorldGame() {
             try {
@@ -69,6 +65,12 @@ namespace ApGlyphs {
             }
 
             try {
+                UnityEngine.Object.Destroy(SceneSearcher.Find("World/Region2/Sector 1/(SMILE VIII)/Breakable")?.gameObject);
+            } catch (Exception ex) {
+                MelonLogger.Error("Failed to open water droplet puzzle passage: " + ex.Message);
+            }
+
+            try {
                 SceneSearcher.Find("World/Region2/Sector 2/(R11-E)>(R20-E)  (Shadow Rush)/Tiles/Door (6)")?.gameObject.SetActive(false);
             } catch (Exception ex) {
                 MelonLogger.Error("Failed to open post shadow chase door: " + ex.Message);
@@ -78,18 +80,6 @@ namespace ApGlyphs {
                 UnityEngine.Object.Destroy(SceneSearcher.Find("World/Region3/Red/(R9J) (hidden)/Tiles/Fragment Door")?.gameObject);
             } catch (Exception ex) {
                 MelonLogger.Error("Failed to destroy Master Puzzle 3 Door: " + ex.Message);
-            }
-
-            try {
-                SceneSearcher.Find("World/Region3/Black/(R7D)>(R9F) The False Primary Glyph")?.gameObject.AddComponent<WizardTriggerManager>();
-            } catch (Exception ex) {
-                MelonLogger.Error("Failed to add WizardTriggerManager: " + ex.Message);
-            }
-
-            try {
-                SceneSearcher.Find("World/Smile Shop")?.gameObject.AddComponent<ShopCounter>();
-            } catch (Exception ex) {
-                MelonLogger.Error("Failed to add ShopCounter: " + ex.Message);
             }
 
             try {
@@ -103,7 +93,7 @@ namespace ApGlyphs {
                 for (int i = 0; i < pedestals.Count; i++) {
                     Transform pedestal = pedestals[i];
                     BuildText bt = pedestal.GetChild(0).GetComponent<BuildText>();
-                    bt.text = "" + Convert.ToInt32((client.client.slotData["shop_prices"] as JArray)[i]);
+                    bt.text = "" + Convert.ToInt32((NetworkClient.slotData["shop_prices"] as JArray)[i]);
                     bt.placed = false;
                 }
             } catch (Exception ex) {
@@ -124,7 +114,8 @@ namespace ApGlyphs {
 
             try {
                 GameObject parryBulletRef = SceneSearcher.Find("World/Region2/Sector 3/(R3F)/ParryablePSpawner")?.GetComponent<ProjectileSpawner>()?.projectile;
-                SceneSearcher.Find("World/Region2/Sector 2/(R8-D)/ProjectileSpawner").GetComponent<ProjectileSpawner>().projectile = parryBulletRef;
+                GameObject fastParryBulletRef = SceneSearcher.Find("World/Region2/Sector 3/(R2G)/ParryablePSpawner")?.GetComponent<ProjectileSpawner>()?.projectile;
+                SceneSearcher.Find("World/Region2/Sector 2/(R8-D)/ProjectileSpawner").GetComponent<ProjectileSpawner>().projectile = fastParryBulletRef;
                 SceneSearcher.Find("World/Region2/(R11E) < (R8E)/ProjectileSpawner").GetComponent<ProjectileSpawner>().projectile = parryBulletRef;
                 SceneSearcher.Find("World/Region3/Black/(R8C)/ProjectileSpawner").GetComponent<ProjectileSpawner>().projectile = parryBulletRef;
                 SceneSearcher.Find("World/Region3/Black/(R8C)/ProjectileSpawner (HDD)").GetComponent<ProjectileSpawner>().projectile = parryBulletRef;
@@ -143,14 +134,8 @@ namespace ApGlyphs {
         }
 
         private static void EditWorldOuterVoid() {
-            try {
-                SceneSearcher.Find("WORLD/The Chasm/(Hub) (R5E)")?.gameObject.AddComponent<VoidGateManager>();
-            } catch (Exception ex) {
-                MelonLogger.Error("Failed to add VoidGateManager: " + ex.Message);
-            }
-        }
 
-        private static ClientWrapper client;
+        }
         private static int lastSceneHandle = -1;
     }
 }
