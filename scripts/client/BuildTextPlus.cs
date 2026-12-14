@@ -192,6 +192,8 @@ namespace ApGlyphs {
             return fullMsg;
         }
 
+        public bool Empty() => substrings.Count <= 0;
+
         public void CopyFrom(BuildText other) {
             substrings.Clear();
             substrings.Add((other.text, other.col));

@@ -65,7 +65,7 @@ namespace ApGlyphs {
                     }
                     foreach (char c in Input.inputString) {
                         if (c == '\n' || c == '\r') continue;
-                        if (c == '\b') currentText.SetText(currentText.GetFullText()[..^1]);
+                        if (c == '\b') currentText.SetText(currentText.Empty() ? "" : currentText.GetFullText()[..^1]);
                         else currentText.AppendText(c.ToString());
                     }
                 } finally {
