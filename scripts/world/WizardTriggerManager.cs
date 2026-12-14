@@ -19,7 +19,7 @@ namespace ApGlyphs {
                 MelonLogger.Error("Failed to get WizardRequirements: " + ex.Message);
                 wizGlyphstones = 3;
             }
-            falsePrimaryGlyph = trigger.transform.Find("Tiles/False Primary Glyph")?.gameObject;
+            falsePrimaryGlyph = SceneSearcher.Find(TRIGGER_ENABLED_TRANSFORM_PATH + "/Tiles/False Primary Glyph")?.gameObject;
             UpdateTrigger();
         }
 
