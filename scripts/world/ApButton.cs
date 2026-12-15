@@ -86,7 +86,7 @@ namespace ApGlyphs {
         public ButtonObj buttonObj;
         public string path = "";
         private BuildText idTag;
-        private GameObject mapPin;
+        public GameObject mapPin;
         private SaveManager sm;
 
         public static readonly Dictionary<ButtonColor, Color> colorIndex = new Dictionary<ButtonColor, Color>() {

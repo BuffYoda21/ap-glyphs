@@ -631,9 +631,13 @@ namespace ApGlyphs {
             mapPin.layer = MAP_LAYER;
             ApMapPin pinComp = mapPin.AddComponent<ApMapPin>();
             ArchipelagoItem itemComp = item.GetComponent<ArchipelagoItem>();
+            ApButton buttonComp = item.GetComponent<ApButton>();
             if (itemComp) {
                 itemComp.mapPin = mapPin;
                 pinComp.item = itemComp;
+            } else if (buttonComp) {
+                buttonComp.mapPin = mapPin;
+                pinComp.button = buttonComp;
             }
             return mapPin;
         }
@@ -643,7 +647,9 @@ namespace ApGlyphs {
                 Transform child = mapPinParent.GetChild(i);
                 ApMapPin pin = child?.GetComponent<ApMapPin>();
                 if (!pin) continue;
-                if (!pin.item || NetworkClient.session.Locations.AllLocationsChecked.Contains(pin.item.locId))
+                if ((!pin.item && !pin.button) ||
+                    (pin.item && NetworkClient.session.Locations.AllLocationsChecked.Contains(pin.item.locId)) ||
+                    (pin.button && NetworkClient.session.Locations.AllLocationsChecked.Contains(pin.button.id + 10000)))
                     UnityEngine.Object.Destroy(pin.gameObject);
             }
         }
