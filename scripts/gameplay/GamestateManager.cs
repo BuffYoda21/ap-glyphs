@@ -151,13 +151,13 @@ namespace ApGlyphs {
         public static int spentTokens = -1;
         private static ItemCache itemCache;
         private enum Goal : int {
-            None = 0,
-            FalseEnding = 1,
-            GoodEnding = 2,
-            TrueEnding = 3,
-            AllStarEndings = 4,
-            Epilogue = 5,
-            AllEndings = 6
+            None = -1,
+            FalseEnding = 0,
+            GoodEnding = 1,
+            TrueEnding = 2,
+            AllStarEndings = 3,
+            Epilogue = 4,
+            AllEndings = 5,
         }
     }
 }
