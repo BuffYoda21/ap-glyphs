@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
 using HarmonyLib;
@@ -44,9 +43,15 @@ namespace ApGlyphs {
                 return;
             }
             if (consoleOpen) {
-                // printing many messages at once can cause the game to crash
-                if (logQueue.Count > 0)
-                    ProcessLogMessage(logQueue.Dequeue());
+                (string, System.Drawing.Color)[] msg = null;
+
+                lock (logQueueLock) {
+                    if (logQueue.Count > 0)
+                        msg = logQueue.Dequeue();
+                }
+
+                if (msg != null && msg.Length != 0)
+                    ProcessLogMessage(ToUnityMsg(msg));
 
                 // probably should refactor to be fully event driven but since BuildTextPlus doesn't populate newLines until the next frame, it is difficult
                 RepositionLogMessages();
@@ -135,16 +140,21 @@ namespace ApGlyphs {
             // Log(currentText.substrings.ToArray());
         }
 
-        public static void Log(string msg) => Log((msg, Color.white));
+        public static void Log(string msg) => Log((msg, System.Drawing.Color.White));
 
+        // Thread safe way to enqueue messages
         public static void Log(LogMessage msg) {
-            (string, Color)[] resolvedParts = new (string, Color)[msg.Parts.Length];
-            for (int i = 0; i < msg.Parts.Length; i++)
-                resolvedParts[i] = (msg.Parts[i].Text, new Color32(msg.Parts[i].Color.R, msg.Parts[i].Color.G, msg.Parts[i].Color.B, 255));
-            Log(resolvedParts);
+            lock (logQueueLock) {
+                (string, System.Drawing.Color)[] resolvedParts = new (string, System.Drawing.Color)[msg.Parts.Length];
+                for (int i = 0; i < msg.Parts.Length; i++)
+                    resolvedParts[i] = (msg.Parts[i].Text, System.Drawing.Color.FromArgb(msg.Parts[i].Color.R, msg.Parts[i].Color.G, msg.Parts[i].Color.B));
+                Log(resolvedParts);
+            }
         }
 
-        public static void Log(params (string, Color)[] parts) => logQueue.Enqueue(parts);
+        public static void Log(params (string, Color)[] parts) => logQueue.Enqueue(ToSerializedMsg(parts));
+
+        public static void Log(params (string, System.Drawing.Color)[] parts) => logQueue.Enqueue(parts);
 
         private static void ProcessLogMessage(params (string, Color)[] parts) {
             string fullText = "";
@@ -205,6 +215,21 @@ namespace ApGlyphs {
             log.Clear();
         }
 
+        private static (string, Color)[] ToUnityMsg(params (string, System.Drawing.Color)[] msg) {
+            List<(string, Color)> unityMsg = new List<(string, Color)>();
+            foreach ((string, System.Drawing.Color) part in msg)
+                unityMsg.Add((part.Item1, new Color32(part.Item2.R, part.Item2.G, part.Item2.B, part.Item2.A)));
+            return unityMsg.ToArray();
+        }
+
+        private static (string, System.Drawing.Color)[] ToSerializedMsg(params (string, Color)[] msg) {
+            List<(string, System.Drawing.Color)> serMsg = new List<(string, System.Drawing.Color)>();
+            foreach ((string, Color) part in msg)
+                serMsg.Add((part.Item1, System.Drawing.Color.FromArgb((int)part.Item2.a, (int)part.Item2.r, (int)part.Item2.g, (int)part.Item2.b)));
+            return serMsg.ToArray();
+        }
+
+        private static readonly object logQueueLock = new object();
         private static bool consoleOpen = false;
         private static bool closeNextFrame = false;
         private static Canvas APCanvas;
@@ -212,7 +237,7 @@ namespace ApGlyphs {
         private static bool isConsoleCall = false;
         private static BuildTextPlus currentText;
         private static readonly List<BuildTextPlus> log = new List<BuildTextPlus>();
-        private static readonly Queue<(string, Color)[]> logQueue = new Queue<(string, Color)[]>();
+        private static readonly Queue<(string, System.Drawing.Color)[]> logQueue = new Queue<(string, System.Drawing.Color)[]>();
         private static readonly Vector2 consoleAnchorPos = new Vector2(-20f, -20f);
 
         // constants but temporarily static for runtime editing
