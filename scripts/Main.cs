@@ -5,7 +5,7 @@ using HarmonyLib;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-[assembly: MelonInfo(typeof(ApGlyphs.Main), "ApGlyphs", "2.0.0", "BuffYoda21")]
+[assembly: MelonInfo(typeof(ApGlyphs.Main), "ApGlyphs", "2.0.3", "BuffYoda21")]
 [assembly: MelonGame("Vortex Bros.", "GLYPHS")]
 [assembly: MelonOptionalDependencies("Archipelago.MultiClient.Net", "StbImageSharp")]
 
