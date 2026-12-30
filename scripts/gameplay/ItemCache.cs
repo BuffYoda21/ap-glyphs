@@ -20,6 +20,7 @@ namespace ApGlyphs {
             MainThreadDispatcher.Enqueue(() => {
                 InventoryManager.ImportInventoryFromServer(receivedItems);
                 itemsReady = true;
+                GamestateManager.InitTokens();
             });
         }
 

@@ -8,7 +8,7 @@ namespace ApGlyphs {
         public void OnTriggerEnter2D(Collider2D other) {
             if (other.gameObject.name != "Player") return;
             foreach (ApShopItem item in items) {
-                if (item.itemHeld) {
+                if (item && item.itemHeld) {
                     item.Purchase();
                     if (stealTp) stealTp.SetActive(false);
                     break;

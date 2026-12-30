@@ -40,7 +40,6 @@ namespace ApGlyphs {
             VoidGateManager.UpdateGate();
             WizardTriggerManager.UpdateTrigger();
             ClarityAltarManager.CheckAltarActivation();
-            GamestateManager.UpdateTokens();
             ShopCounter.UpdateCounters();
             ItemChanger.UpdatePins();
 

@@ -25,6 +25,7 @@ namespace ApGlyphs {
         public static void UpdateCounters() {
             if (GamestateManager.spentTokens == -1) return;
             unspentTokens = InventoryManager.items.TryGetValue("Smile Token", out int tokens) ? tokens : 0;
+            unspentTokens -= GamestateManager.spentTokens;
             foreach (BuildText counter in counters) {
                 if (!counter) continue;
                 if (counter.text == "" + unspentTokens || counter.text == "0" + unspentTokens) continue;

@@ -8,7 +8,7 @@ using Newtonsoft.Json.Linq;
 namespace ApGlyphs {
     public static class GamestateManager {
         static GamestateManager() {
-            if (itemCache == null) itemCache = itemCache = NetworkClient.itemCache;
+            itemCache = NetworkClient.itemCache;
             LoadGamestateFromFile();
             if (!stateLoaded || itemCache == null) return;
             foreach (string flag in flags) {
@@ -19,7 +19,17 @@ namespace ApGlyphs {
             }
         }
 
-        public static void UpdateTokens() {
+        public static bool BuyItem(ApShopItem item) {
+            if (!InventoryManager.items.ContainsKey("Smile Token") || InventoryManager.items["Smile Token"] - spentTokens < item.price)
+                return false;
+            SaveFlag($"purchased item {item.shopId}");
+            spentTokens += item.price;
+            purchasedItemIds.Add(item.shopId);
+            ShopCounter.UpdateCounters();
+            return true;
+        }
+
+        public static void InitTokens() {
             if (itemCache == null || !itemCache.itemsReady) return;
             spentTokens = 0;
             foreach (int itemId in purchasedItemIds) {
