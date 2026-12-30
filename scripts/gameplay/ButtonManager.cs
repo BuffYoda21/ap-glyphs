@@ -36,6 +36,8 @@ namespace ApGlyphs {
                 awaitingSlotData = false;
             }
 
+            if (!randomizedShards && !randomizedButtonColors && !buttonsanity) return false;
+
             if (button.gameObject.GetComponent<ApButton>()) {
                 ApButton apb = button.gameObject.GetComponent<ApButton>();
                 loadedButtons.Add(apb);
@@ -69,7 +71,8 @@ namespace ApGlyphs {
             ApButton apButton = button.gameObject.AddComponent<ApButton>();
             apButton.id = id;
             apButton.buttonObj = button;
-            apButton.color = colorKey[id];
+            if (randomizedButtonColors)
+                apButton.color = colorKey[id];
             apButton.path = path;
             loadedButtons.Add(apButton);
             // MelonLogger.Msg($"Registed button at {path} under {id}.");
@@ -389,6 +392,9 @@ namespace ApGlyphs {
             {new Vector3(291.75f, -105.199f, 10f), 177},
         };
 
+        private static bool randomizedShards = false;
+        private static bool randomizedButtonColors = false;
+        private static bool buttonsanity = false;
         private static readonly List<ApButton> loadedButtons = new List<ApButton>();
         private static readonly Dictionary<int, ButtonColor> colorKey = new Dictionary<int, ButtonColor>();
         private static readonly List<int> brokenButtonIds = new List<int>();
